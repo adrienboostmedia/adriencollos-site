@@ -170,7 +170,25 @@
  ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=20261125g">
+<script>
+/* AVIF transparent : on bascule sur des PNG si le navigateur l'affiche mal (Firefox : fond noir autour de l'avatar) */
+(function () {
+  var d = document.documentElement;
+  function off() { d.classList.add('no-avif'); }
+  if (/firefox\//i.test(navigator.userAgent) || /[?&]noavif\b/.test(location.search)) { off(); return; }
+  var i = new Image();
+  i.onload = function () {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 1;
+      var x = c.getContext('2d'); x.drawImage(i, 0, 0, 1, 1, 0, 0, 1, 1);
+      if (x.getImageData(0, 0, 1, 1).data[3] > 10) off();
+    } catch (e) { off(); }
+  };
+  i.onerror = off;
+  i.src = 'assets/walk-up.avif';
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=20261129a">
 </head>
 <body data-mode="landing">
 <a class="skip" href="#contenu">Passer l'intro et lire la version texte</a>
@@ -363,6 +381,6 @@
   <span>WhatsApp</span>
 </a>
 
-<script src="main.js?v=20261125g"></script>
+<script src="main.js?v=20261129a"></script>
 </body>
 </html>

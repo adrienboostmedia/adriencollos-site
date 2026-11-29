@@ -13,6 +13,10 @@
     down:  { src: 'assets/walk-down.avif',  cw: 120, ch: 306, n: 6 },
   };
 
+  /* Images de secours : PNG si le navigateur ne gère pas bien l'AVIF transparent (ex. Firefox, voir le script d'en-tête) */
+  const noAvif = () => document.documentElement.classList.contains('no-avif');
+  const spriteUrl = set => noAvif() ? set.src.replace('assets/', 'assets/png/').replace('.avif', '.png') : set.src;
+
   /* ---------- Plans (coordonnées dans l'image du décor) ---------- */
   const LAYOUTS = {
     desktop: {
@@ -139,7 +143,7 @@
     const H = L.avatarPx / S, k = H / set.ch;
     avatar.classList.toggle('flip', dir === 'left');
     sprite.style.width = set.cw * k + 'px'; sprite.style.height = H + 'px';
-    sprite.style.backgroundImage = `url(${set.src})`;
+    sprite.style.backgroundImage = `url(${spriteUrl(set)})`;
     sprite.style.backgroundSize = `${set.cw * set.n * k}px ${H}px`;
     sprite.style.backgroundPosition = `${-(f % set.n) * set.cw * k}px 0`;
     avatar.style.width = Math.max(set.cw * k, 10) + 'px'; avatar.style.height = H + 'px';
@@ -248,7 +252,7 @@
   let rT; const onResize = () => { cancelAnimationFrame(rT); rT = requestAnimationFrame(setup); };
   addEventListener('resize', onResize); mq.addEventListener('change', onResize);
   // précharge les 3 bandes de marche
-  Object.values(SPR).forEach(s => { const i = new Image(); i.src = s.src; });
+  Object.values(SPR).forEach(s => { const i = new Image(); i.src = spriteUrl(s); });
   setup();
 
   /* mobile : le grand avatar occupe la place libre sous le texte d'accueil */
@@ -265,6 +269,20 @@
     addEventListener('resize', fit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     addEventListener('load', fit);
+  })();
+
+  /* premier clic ou toucher sur l'écran d'accueil : le jeu se lance tout seul.
+     Les liens, boutons, le widget WhatsApp et le header gardent leur comportement normal. */
+  (function () {
+    const hero = $('.hero');
+    const keep = 'a, button, input, textarea, select, summary, label, dialog, .wa, .hud, [role="button"]';
+    document.addEventListener('click', e => {
+      if (body.dataset.mode !== 'landing') return;
+      if (e.target.closest(keep)) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (scrollY > hero.offsetHeight * 0.6) return;   // la page est déjà descendue : on ne force rien
+      enterGame();
+    });
   })();
 
   window.__site = { goMission, enter: enterGame, get cur() { return cur; } };
