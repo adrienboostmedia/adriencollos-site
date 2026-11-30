@@ -438,3 +438,16 @@ body[data-mode="landing"] .pins{opacity:0;pointer-events:none}
 /* images de secours (PNG) quand l'AVIF transparent est mal affiché */
 html.no-avif .hero-avatar .ha-top{background-image:url(assets/png/hero-adrien-top.png)}
 html.no-avif .hero-avatar .ha-bottom{background-image:url(assets/png/hero-adrien-bottom.png)}
+
+/* compte à rebours discret : la barre jaune sous « Lancer une mission » se remplit, puis le jeu démarre seul */
+body[data-mode="landing"] #start{position:relative;overflow:hidden}
+body[data-mode="landing"] #start::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--yel);animation:fill 7s linear forwards}
+@keyframes fill{to{width:100%}}
+
+/* Retour à l'accueil depuis la carte */
+.back{position:absolute;z-index:12;left:18px;top:92px;display:none;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #fff;background:#1b1013ee;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px #0008}
+.back:hover{background:#000}
+.back:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+body[data-mode="game"] .back{display:inline-flex}
+body[data-back] #start::after{display:none}
+@media(max-width:899px),(orientation:portrait){.back{left:10px;top:88px;min-height:40px;padding:0 14px;font-size:14px}}

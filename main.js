@@ -207,8 +207,20 @@
     if (body.dataset.mode !== 'game') {
       body.dataset.mode = 'game';
       say(msg || (matchMedia('(max-width:899px),(orientation:portrait)').matches ? 'Touchez une mission.' : 'Cliquez sur un bâtiment ou choisissez une mission.'));
+      walkTo('C');   // l'avatar rejoint le milieu du carrefour
     }
   }
+  // retour à l'accueil (texte de présentation) ; le jeu ne se relance alors plus tout seul
+  function goHome() {
+    if (body.dataset.mode !== 'game') return;
+    body.dataset.back = '1';
+    body.dataset.mode = 'landing';
+    toast.className = 'toast';
+    $$('.pin').forEach(p => p.classList.toggle('on', false));
+    scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('#back').addEventListener('click', goHome);
+  $('.hud-brand').addEventListener('click', e => { if (body.dataset.mode === 'game') { e.preventDefault(); goHome(); } });
   let toastT;
   function say(t) { toast.textContent = t; toast.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 3200); }
 
@@ -271,18 +283,42 @@
     addEventListener('load', fit);
   })();
 
-  /* premier clic ou toucher sur l'écran d'accueil : le jeu se lance tout seul.
-     Les liens, boutons, le widget WhatsApp et le header gardent leur comportement normal. */
+  /* « Marche forcée » : le jeu se lance tout seul, pour que personne ne passe à côté.
+     - dès le premier contact (souris, doigt) n'importe où sur l'accueil ;
+     - sinon automatiquement après AUTO_MS (la barre sous « Lancer une mission » se remplit en même temps, voir style.css).
+     Les liens, boutons, le widget WhatsApp, le header et les fenêtres gardent leur comportement normal. */
   (function () {
+    const AUTO_MS = 7000;                           // même durée que l'animation « fill » dans style.css
     const hero = $('.hero');
     const keep = 'a, button, input, textarea, select, summary, label, dialog, .wa, .hud, [role="button"]';
-    document.addEventListener('click', e => {
-      if (body.dataset.mode !== 'landing') return;
+    const heroVisible = () => scrollY <= hero.offsetHeight * 0.6;
+    let timer;
+    const start = () => { clearTimeout(timer); if (body.dataset.mode === 'landing') enterGame(); };
+    // pointerdown (et non click) : sur iPhone et iPad, un « click » sur une zone non cliquable n'arrive pas toujours
+    document.addEventListener('pointerdown', e => {
+      if (body.dataset.mode !== 'landing' || body.dataset.back) return;
       if (e.target.closest(keep)) return;
       if (document.querySelector('dialog[open]')) return;
-      if (scrollY > hero.offsetHeight * 0.6) return;   // la page est déjà descendue : on ne force rien
-      enterGame();
+      if (!heroVisible()) return;
+      start();
     });
+    if (!reduced) {
+      let due = false;
+      const fire = () => {
+        if (body.dataset.mode !== 'landing' || body.dataset.back) return;
+        if (document.visibilityState !== 'visible' || document.querySelector('dialog[open]') || !heroVisible()) { due = true; return; }
+        start();
+      };
+      timer = setTimeout(fire, AUTO_MS);
+      // le délai est passé pendant que le visiteur était plus bas : dès qu'il remonte, le jeu se lance
+      let back;
+      addEventListener('scroll', () => {
+        if (!due) return;
+        clearTimeout(back);
+        back = setTimeout(() => { if (heroVisible()) { due = false; fire(); } }, 700);
+      }, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (due && document.visibilityState === 'visible') fire(); });
+    }
   })();
 
   window.__site = { goMission, enter: enterGame, get cur() { return cur; } };
